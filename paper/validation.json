@@ -14,5 +14,9 @@
   "author": "Cui Wenjun",
   "affiliation": "College of Computer Sciences, UCAS",
   "email": "cuiwenjun26@mails.ucas.ac.cn",
-  "abstract_requested_deletions_verified": true
+  "abstract_requested_deletions_verified": true,
+  "repository": "https://github.com/WendyCui1/NutShellGPU-Queued-Tiles",
+  "repository_visibility": "public",
+  "abstract_repository_link_verified": true,
+  "publication_execution": "No simulator rebuild or rerun; source, scripts and archived evidence inspected."
 }

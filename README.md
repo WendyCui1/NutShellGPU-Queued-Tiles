@@ -2,6 +2,8 @@
 
 Code and research artifact for **From Scalar Interpretation to Queued Tiles: Accelerating CNN Inference in NutShellGPU FuncSim**.
 
+[Read the paper (PDF)](paper/paper.pdf) · [LaTeX source](paper/main.tex)
+
 **Author:** Cui Wenjun · College of Computer Sciences, UCAS · cuiwenjun26@mails.ucas.ac.cn
 
 The frozen implementation achieves **96.52% MNIST accuracy** and a **0.462971037 ms fastest-decile mean per complete 10,000-image request** in the archived experiment. This is CPU execution of a GPU functional simulator on an Intel Xeon Platinum 8580 in an H20 server, not CUDA inference or a measured RTL latency. The original IDX file is reopened and read for every request. File pages and process state are warmed; all scores and classes are produced.

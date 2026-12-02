@@ -12,6 +12,7 @@
 \email{cuiwenjun26@mails.ucas.ac.cn}
 \begin{abstract}
 Accelerating a functional GPU simulator requires reducing host execution overhead while preserving the workload's numerical and input/output contract. We extend the course NutShellGPU implementation with a TILE instruction family, guarded direct dispatch, contiguous backing memory, and a queued operator path for a compact quantized CNN. Online pooling produces byte features, integer projections reuse packed weights, and a dedicated reader overlaps file transfers with one inference thread. The complete request reopens the original MNIST IDX file and returns all class scores for 10,000 images. The frozen deployment achieves 96.52\% accuracy and a fastest-decile mean of 0.462971037\,ms over 10,000 requests on a Xeon host. A separate same-model comparison against the unchanged course interpreter measures a 1,445-fold host speedup across the complete implementation stack.
+Code is available at \url{https://github.com/WendyCui1/NutShellGPU-Queued-Tiles}.
 \end{abstract}
 % Preserve the requested abstract-first, first-page overview layout.
 \makeatletter
