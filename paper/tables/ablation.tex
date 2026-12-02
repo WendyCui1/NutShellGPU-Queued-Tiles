@@ -1,0 +1,17 @@
+\begin{table*}[t]
+\caption{Teacher baseline and cumulative extension stages: three rotated-order rounds, each with 12 warm-ups and 48 measured complete requests per stage. All rows achieve 96.52\% accuracy and exact agreement on every score and class. Speedups divide the teacher baseline summary by each stage summary, using the median of three round medians. All speedups are dimensionless; larger is faster. They do not replace the formal score in Table~\ref{tab:final}. Positive $\Delta$ means a reduction from the preceding stage.}
+\label{tab:ablation}\centering\small
+\begin{tabularx}{\textwidth}{lXrr}
+\toprule
+Stage & Addition & Speedup vs. T0 & $\Delta$ (\%)\\
+\midrule
+T0 & Course interpreter + scalar NTAS1 adapter & 1.00x & -- \\
+T1 & + scalar TILE operators & 28.15x & +96.45 \\
+T2 & + guarded dispatch and contiguous storage & 28.22x & +0.24 \\
+T3 & + vector preparation and VNNI pooling & 29.14x & +3.17 \\
+T4 & + AMX projections and SIMD epilogue & 707.39x & +95.88 \\
+T5 & + input-overlap pipeline & 1453.15x & +51.32 \\
+T6 & + PGO (frozen deployment) & 1445.20x & -0.55 \\
+\bottomrule
+\end{tabularx}
+\end{table*}

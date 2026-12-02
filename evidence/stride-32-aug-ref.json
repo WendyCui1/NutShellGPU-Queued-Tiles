@@ -1,0 +1,9 @@
+{
+  "logits_sha256": "cc0d55f9f1074ec3032161735016d720b92fbecc570932aded1a20a9d1385135",
+  "classes_sha256": "3e3b93822b4df05effc4ed6b6c6982e86e460208971fa776b86089e8fa029fb2",
+  "label_sha256": "ff7bcfd416de33731a308c3f266cc351222c34898ecbeaf847f06e48f7ec33f2",
+  "model_sha256": "55643caa8d2d7ade18766be9a685ad5524bc493deeeb5dc18583cabfd41d4dda",
+  "images": 10000,
+  "correct": 9652,
+  "folding_max_abs_error_64": 1.5442633864992672e-06
+}

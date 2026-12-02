@@ -1,0 +1,107 @@
+[
+  {
+    "stage": "T0",
+    "addition": "Course interpreter + scalar NTAS1 adapter",
+    "round_medians_ms": [
+      709.527055,
+      709.5071155,
+      710.427976
+    ],
+    "median_ms": 709.527055,
+    "accuracy_percent": 96.52,
+    "requests_per_round": 48,
+    "warmups_per_round": 12,
+    "speedup_vs_teacher": 1.0,
+    "reduction_vs_previous_percent": null
+  },
+  {
+    "stage": "T1",
+    "addition": "+ scalar TILE operators",
+    "round_medians_ms": [
+      25.2257275,
+      25.054329,
+      25.2063615
+    ],
+    "median_ms": 25.2063615,
+    "accuracy_percent": 96.52,
+    "requests_per_round": 48,
+    "warmups_per_round": 12,
+    "speedup_vs_teacher": 28.148729637159256,
+    "reduction_vs_previous_percent": 96.44744181037606
+  },
+  {
+    "stage": "T2",
+    "addition": "+ guarded dispatch and contiguous storage",
+    "round_medians_ms": [
+      25.0939145,
+      25.272214,
+      25.145205
+    ],
+    "median_ms": 25.145205,
+    "accuracy_percent": 96.52,
+    "requests_per_round": 48,
+    "warmups_per_round": 12,
+    "speedup_vs_teacher": 28.21719111059146,
+    "reduction_vs_previous_percent": 0.24262327587422083
+  },
+  {
+    "stage": "T3",
+    "addition": "+ vector preparation and VNNI pooling",
+    "round_medians_ms": [
+      24.3980875,
+      24.348683,
+      24.287886
+    ],
+    "median_ms": 24.348683,
+    "accuracy_percent": 96.52,
+    "requests_per_round": 48,
+    "warmups_per_round": 12,
+    "speedup_vs_teacher": 29.14026417773807,
+    "reduction_vs_previous_percent": 3.1676894262743116
+  },
+  {
+    "stage": "T4",
+    "addition": "+ AMX projections and SIMD epilogue",
+    "round_medians_ms": [
+      1.0068825,
+      0.9942135,
+      1.0030245
+    ],
+    "median_ms": 1.0030245,
+    "accuracy_percent": 96.52,
+    "requests_per_round": 48,
+    "warmups_per_round": 12,
+    "speedup_vs_teacher": 707.3875613207853,
+    "reduction_vs_previous_percent": 95.8805800707989
+  },
+  {
+    "stage": "T5",
+    "addition": "+ input-overlap pipeline",
+    "round_medians_ms": [
+      0.4939585,
+      0.487213,
+      0.488267
+    ],
+    "median_ms": 0.488267,
+    "accuracy_percent": 96.52,
+    "requests_per_round": 48,
+    "warmups_per_round": 12,
+    "speedup_vs_teacher": 1453.1538174810094,
+    "reduction_vs_previous_percent": 51.3205310538277
+  },
+  {
+    "stage": "T6",
+    "addition": "+ PGO (frozen deployment)",
+    "round_medians_ms": [
+      0.4940145,
+      0.4876265,
+      0.4909555
+    ],
+    "median_ms": 0.4909555,
+    "accuracy_percent": 96.52,
+    "requests_per_round": 48,
+    "warmups_per_round": 12,
+    "speedup_vs_teacher": 1445.196265241962,
+    "reduction_vs_previous_percent": -0.5506208693194514
+  }
+]

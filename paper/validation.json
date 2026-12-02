@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "pages": 9,
+  "figures": 5,
+  "tables": 8,
+  "formal_score_ms_per_10000_images": 0.462971037,
+  "accuracy_percent": 96.52,
+  "ablation_measured_requests": 1008,
+  "final_measured_requests": 10000,
+  "histogram_overflow_count": 96,
+  "figure_checks": "5 figures rendered and inspected; all derived data checked against retained records",
+  "latex_undefined_references": 0,
+  "latex_overfull_boxes": 0,
+  "author": "Cui Wenjun",
+  "affiliation": "College of Computer Sciences, UCAS",
+  "email": "cuiwenjun26@mails.ucas.ac.cn",
+  "abstract_requested_deletions_verified": true
+}

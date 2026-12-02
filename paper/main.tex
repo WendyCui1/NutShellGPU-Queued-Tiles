@@ -1,0 +1,243 @@
+\documentclass[sigplan,review,nonacm,balance=false]{acmart}
+\usepackage{amsmath}
+\usepackage{tabularx}
+\setlength{\emergencystretch}{1em}
+\settopmatter{printfolios=true}
+\citestyle{acmnumeric}
+\newcommand{\code}[1]{\texttt{#1}}
+\begin{document}
+\title{From Scalar Interpretation to Queued Tiles: Accelerating CNN Inference in NutShellGPU FuncSim}
+\author{Cui Wenjun}
+\affiliation{\institution{College of Computer Sciences, UCAS}\country{}}
+\email{cuiwenjun26@mails.ucas.ac.cn}
+\begin{abstract}
+Accelerating a functional GPU simulator requires reducing host execution overhead while preserving the workload's numerical and input/output contract. We extend the course NutShellGPU implementation with a TILE instruction family, guarded direct dispatch, contiguous backing memory, and a queued operator path for a compact quantized CNN. Online pooling produces byte features, integer projections reuse packed weights, and a dedicated reader overlaps file transfers with one inference thread. The complete request reopens the original MNIST IDX file and returns all class scores for 10,000 images. The frozen deployment achieves 96.52\% accuracy and a fastest-decile mean of 0.462971037\,ms over 10,000 requests on a Xeon host. A separate same-model comparison against the unchanged course interpreter measures a 1,445-fold host speedup across the complete implementation stack.
+\end{abstract}
+% Preserve the requested abstract-first, first-page overview layout.
+\makeatletter
+\let\printFrontAbstract\@mkabstract
+\let\@mkabstract\relax
+\makeatother
+\begin{teaserfigure}
+\printFrontAbstract\medskip
+\centering
+\includegraphics[width=0.94\textwidth]{figures/01-system-overview.pdf}
+\caption{System overview. The implementation combines model preparation, a TILE ISA extension, simulator fast paths, and an online input pipeline. The top row denotes preparation dependencies, not exclusions from request timing. AMX, VNNI, and SIMD are host-CPU implementations of simulator operations.}
+\Description{Three columns show overlapped input, ISA and simulator extensions, and optimized host operators, with model preparation above and memory reuse below.}
+\label{fig:overview}
+\end{teaserfigure}
+\maketitle
+
+\section{Introduction}
+A functional GPU simulator evaluates a program's operations using software on a host processor. The simulated program may express abundant parallelism, yet its elapsed time also depends on instruction decoding, lane traversal, address translation, dispatch, and movement between host and simulated storage. These costs are particularly visible for small CNNs: the arithmetic in each layer is modest, but interpreting its constituent operations can repeatedly cross software interfaces.
+
+The course NutShellGPU provides an executable starting point for studying this gap~\cite{nutshell}. Its NTAS1 instruction set and SIMT interpreter make GPU behavior explicit. Our objective is to extend that implementation for a fixed inference workload while retaining an inspectable guest program and a complete file-to-output request. The target is handwritten MNIST, with an accuracy requirement above 96\%. Every request consumes the original IDX file and produces both 10,000 class identifiers and 100,000 FP32 logits. Returning only cached predictions or moving preprocessing outside the request would change this contract.
+
+The design follows three observations. First, a sequence of scalar operations can be represented by a bounded tile operation, reducing the number of interpreter transitions. Second, compact integer features and reused weight panels permit efficient host implementations of those operations. Third, once computation becomes short, input availability and buffer ownership become part of the critical path. The useful unit of scheduling is then a range of images that can be read, pooled, computed, and retired without waiting for the entire file.
+
+Figure~\ref{fig:overview} summarizes our changes to the course implementation. We add a TILE opcode and code emitter, a guarded execution path and contiguous memory support, quantized host operators, and a bounded input queue. A single compute thread performs all inference; an additional thread performs file input. The compute thread may also read an unclaimed tail range when its input would otherwise be unavailable. This is one simulated inference stream, not replication of the simulator across multiple compute cores.
+
+Our contributions are implementation contributions relative to the course baseline: an instruction-to-host execution path for queued tiles; numerical and storage transformations for the deployed classifier; and an input ownership protocol that preserves output order while overlapping reads and computation. We distinguish these changes from facilities already present in the course interpreter, such as predecoding and a recent-page lookup cache. The evaluation compares complete implementations rather than treating every source-code change as an independently measured speedup.
+
+\section{Baseline and execution contract}
+\label{sec:contract}
+\paragraph{Course baseline.}
+The baseline is the unchanged course FuncSim implementation from which the extension was developed. It executes ordinary NTAS1 instructions through the general SIMT scheduler and has no TILE opcode. For a same-model comparison, a host adapter emits scalar byte loads, integer multiply-adds, stores, and control operations for the final network's pooling and integer projections. The adapter also performs interstage scaling, rounding, clipping, and class selection, with their costs inside the request timer. Thus the baseline measures the course interpreter running our deployed numerical workload; it is not a different example network shipped with the course repository.
+
+\paragraph{Fixed numerical workload.}
+All comparisons use the same 2,682 learned FP32 parameters, input sampling rule, folded coefficients, per-channel weight quantization, activation step, and class tie rule. A $28\times28$ UINT8 image contributes its central $24\times24$ crop. An $8\times8$ feature map samples the four corners of each nonoverlapping $3\times3$ window and computes a rounded mean. The resulting 64 bytes feed a 32-channel hidden projection and a ten-class output projection. This compact convolutional classifier follows the convolutional recognition setting of LeCun et al.~\cite{lenet}; its specific sampling and quantization rules define the deployed model.
+
+\paragraph{Request boundary.}
+A request begins before reopening the image file. It checks the IDX header and length, reads all 7,840,000 pixel bytes, performs online input processing, prepares and uploads weights, executes inference, stores every output, and closes the file. File pages may remain in the operating-system cache. Model parameters, simulator context, and reusable buffers persist across requests. Test labels are used only for evaluation outside inference; expected scores are used only after timing for validation.
+
+\section{Method}
+\label{sec:method}
+\subsection{A coarse-grained instruction interface}
+The extension adds \code{OP\_TILE = 0x6E} to the NTAS1 decoder and instruction-name tables. The opcode selects a family of suboperations rather than assigning a new main opcode to every operation. A \code{TileProgram} emitter encodes configuration, data transfer, and compute commands as 64-bit guest instructions. Warp-local TILE state contains bounded scratch storage and fields for dimensions, strides, grouping, and output position.
+
+Table~\ref{tab:isa} lists the operations on the deployed request path. The emitter initializes scratch, describes the weight transfer, reads packed weights, and invokes \code{ProjectQueuedRanges}. The latter repeatedly calls pooling and two-layer score generation for a claimed range. It terminates when all requested image rows have been processed; the guest then executes EXIT. This interface amortizes guest dispatch over meaningful data movement and arithmetic while keeping the computation reachable through an explicit simulated instruction.
+
+\begin{table}[t]
+\caption{TILE suboperations used by the final request. These share one main opcode.}
+\label{tab:isa}\centering\small
+\begin{tabularx}{\columnwidth}{lX}
+\toprule
+Operation & Responsibility\\
+\midrule
+\code{Begin} & Initialize bounded TILE scratch and state.\\
+\code{Config} & Set transfer size, stride, and related fields.\\
+\code{ReadGlobal} & Load packed weights into TILE storage.\\
+\code{ProjectQueuedRanges} & Claim and execute successive image ranges.\\
+\code{QueuePool} & Consume raw pixels into independent features.\\
+\code{TwoLayerScores10} & Compute hidden activations, logits, and classes.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure*}[t]
+\centering\includegraphics[width=0.94\textwidth]{figures/02-tile-isa-and-execution.pdf}
+\caption{Guest code generation and TILE execution. The direct path requires an eligible instruction stream and execution state; unsupported shapes retain the general scheduler. The queued handler preserves each range's logical image index. Input storage is released after pooling into independent scratch, while output completion follows the projection and stores.}
+\Description{Code generation feeds a guarded fast/general dispatch split. The queued handler claims a range, pools it, computes two projections, stores outputs, and repeats.}
+\label{fig:tile}
+\end{figure*}
+
+\subsection{Guarded execution and contiguous storage}
+The general scheduler supports cases that our straight-line request does not need. We add \code{sync\_disjoint\_tiles()} for eligible TILE streams, with checks on instruction type, predication, launch shape, execution state, and applicable memory dependencies. The frozen request has one CTA of 32 simulated threads, eliminating inter-CTA write hazards for this launch. Unsupported cases return to the original scheduler. Direct dispatch still advances the architectural PC, counts guest instructions, records a faulting instruction, and retires the CTA.
+
+The memory extension provides \code{reserve\_linear()} and \code{contiguous()} for simulated address regions backed by contiguous host storage. This avoids repeatedly traversing a page map when an operation can access a verified continuous span. The original paged representation remains available outside that region. Input and result binding interfaces connect queue-owned pixels and output arrays to the TILE handler, and temporary pooled features live in separate scratch. These changes reduce host lookup and copying overhead; they do not introduce a new measured cache latency into the simulated hardware.
+
+\subsection{Folding and quantizing the deployed network}
+The network applies a shared $16\times16$ affine transform to four $4\times4$ patches, followed by a 32-output affine map. No nonlinearity separates these two maps. Writing patch $p$ as $x_p$, their real-arithmetic composition is
+\begin{align}
+ z &= b_2+\sum_{p=1}^{4} V_p(Wx_p+b_1)\\
+   &= \left(b_2+\sum_{p=1}^{4}V_pb_1\right)+\sum_{p=1}^{4}(V_pW)x_p.
+\end{align}
+This produces one $64\rightarrow32$ projection and removes the intermediate affine representation. Floating-point evaluation of folding has a finite rounding error; the deployed folded-and-quantized coefficients, rather than an ideal real-arithmetic identity, are the comparison contract.
+
+For output channel $c$, let $s_c=\max_k|w_{c,k}|/127$, with a nonzero fallback for an all-zero row. We form signed-byte weights by rounding $w_{c,k}/s_c$. The input and hidden activations are unsigned bytes, products accumulate in INT32, and channel scales and biases reconstruct the next stage. Hidden values are rounded and clamped to $[0,255]$. The output stage retains ten FP32 scores. Packing arranges the reduction dimension and output channels for the host matrix panels. Each request recomputes the prepared weights from the stored FP32 model.
+
+\subsection{Exact pooled-byte extraction and matrix execution}
+\label{sec:operators}
+For a four-corner sum $S$, the model requires $q=\lfloor(S+2)/4\rfloor$. A VNNI dot product with four signed weights of 64 and an initial accumulator of 128 constructs $D=64S+128$. Since $0\leq S\leq1020$, $D\leq65{,}408$, and its second least-significant byte is exactly
+\[
+ q=(D\mathbin{\mathrm{div}}256)\bmod256
+   =\left\lfloor(S+2)/4\right\rfloor.
+\]
+Byte permutations gather the window corners and extract pooled values into a contiguous 64-byte feature row. Row-dependent load origins and matching permutation indices preserve the original sample coordinates. This optimization changes the implementation of the specified pooling rule, not the rule itself.
+
+The host matrix backend uses AMX INT8 operations for the $64\rightarrow32$ hidden projection and $32\rightarrow10$ classifier. Weight panels are reused across 16-row blocks. Partial blocks use their valid row height rather than changing the reduction dimension. Intermediate activations occupy a compact byte buffer. The schedule can keep the next hidden projection in tile accumulators while vector code processes the current block's activation and classifier. A checked bound permits saturating narrowing in the activation conversion.
+
+Finally, SIMD code computes class maxima for four complete score rows together and stores every valid logit. Unused lanes are masked, and equal maxima select the smallest valid class index. This combines output conversion, score placement, and class reduction without a separate full output traversal. AMX and VNNI are host-processor mechanisms implementing the simulator operation; the extension has not been assigned an RTL or cycle-accurate hardware implementation.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=0.94\textwidth]{figures/03-input-overlap-and-operators.pdf}
+\caption{Input ownership and operator dataflow. The reader and compute threads claim disjoint ranges from opposite ends. Four queue slots decouple read transfers from compute groups; the timeline illustrates dependencies and is not a measured trace. On the right, exact pooled-byte extraction feeds integer projections and an ordered score/class epilogue.}
+\Description{Dual-ended ownership, transfer sizes, page alignment and overlapping reads accompany four-corner pooling equations and the two projection stages.}
+\label{fig:pipeline}
+\end{figure*}
+
+\subsection{Overlap input with one inference stream}
+The input queue uses an atomic representation of the unclaimed interval. The reader advances from the head; when data availability would stall the compute thread, that thread can claim a disjoint tail range into a private input buffer. Ownership is established before reading, preventing duplicate or omitted images. Each claim retains its original starting index $i$, so a completed range writes logits at offset $10i$ and classes at offset $i$, regardless of completion order.
+
+The first reader transfer contains the 16-byte IDX header and 47 images: $16+47\cdot784=36{,}864$ bytes, exactly nine 4-KiB pages. Subsequent transfers contain up to 2,048 images. The compute thread's first local claim contains 225 images and later claims up to 512. Four slots allow a published transfer to be consumed in groups of at most 1,024 images. Publication occurs only after the corresponding bytes arrive.
+
+Raw input is no longer needed once its pooled features have been copied into independent TILE scratch. A queue slot becomes reusable after all its rows have reached that point, even if projections from those features are still in progress. This separation of input lifetime from output completion is necessary for overlap. One compute thread performs all pooling, projection, and classification. The extra thread only reads and publishes input; it does not execute a second simulator context.
+
+\subsection{Deployment and implementation coverage}
+The implementation keeps its simulator context, input queues, and reusable working buffers alive across requests. It fixes the reader and compute thread to distinct physical cores and uses training images for profile-guided compilation. Table~\ref{tab:changes} connects the changes to their intended sources of overhead. These mechanisms form a complete stack; overlapping work and cache effects mean their benefits need not add linearly.
+
+\begin{table*}[t]
+\caption{Changes in the final implementation relative to the course baseline and its scalar workload adapter. Existing predecoding and recent-page caching are not claimed as additions.}
+\label{tab:changes}\centering\small
+\begin{tabularx}{\textwidth}{p{0.16\textwidth}p{0.40\textwidth}X}
+\toprule
+Layer & Implemented change & Targeted cost\\
+\midrule
+ISA & TILE opcode, suboperation decoder, emitter, and warp-local TILE state & Repeated transitions for fine-grained guest operations\\
+Simulator & Guarded direct dispatch and contiguous backing-memory access & General dispatch, page lookup, and intermediate copying\\
+Model preparation & Compact fixed network, affine folding, per-channel INT8 packing & Arithmetic and intermediate feature storage\\
+Host operators & VNNI pooling, byte shuffles, AMX projections, saturated activation conversion & Input transformation and matrix arithmetic\\
+Output & Four-row SIMD argmax and direct indexed stores & Separate reduction passes and output permutation\\
+Input & Dual-ended claims, four slots, independent read/compute groups, early slot release & Waiting for file input and reusable storage\\
+Deployment & Persistent state, fixed affinity, selected grouping, and PGO & Repeated setup and host code-generation overhead\\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\section{Experimental evaluation}
+\subsection{Questions and measurement protocol}
+We ask three questions: does the unchanged course interpreter execute the final numerical workload correctly; which cumulative additions reduce complete-request time; and what latency and accuracy does the frozen deployment attain under the longer evaluation protocol? All experiments use the original 10,000-image MNIST test set and the same deployed model. No retired model or alternative numerical method is included.
+
+The host is an Intel Xeon Platinum 8580 on the H20 server. The process has a two-core CPU quota. Inference runs on logical CPU 118 and, when enabled, the reader runs on logical CPU 76 on a different physical core. Builds use GCC 11.4 with \code{-O3}, \code{-march=native}, explicit rounding semantics, and floating-point contraction disabled. Appendix~\ref{app:config} records the final guest, host, and queue settings. The H20 accelerator is not used by these CPU functional-simulation measurements.
+
+For the cumulative comparison, each process performs 12 complete warm-up requests followed by 48 measured requests. We repeat the comparison in three rounds and rotate the starting stage between rounds. Reported speedups divide the teacher baseline summary by each stage summary, using the median of the three within-round medians; all stage requests include the original file read and full output generation. The protocol is deliberately the same for the much slower course interpreter and the extended implementations. It is a controlled comparison, separate from the longer frozen deployment measurement.
+
+\subsection{Course baseline and cumulative ablation}
+\label{sec:ablation}
+\input{tables/ablation}
+The first row uses unchanged course simulator source. Its adapter uses byte operands and ordinary NTAS1 pooling and integer projection kernels, avoiding an artificial expansion of input pixels to 32-bit words. Interstage conversion and classification are included host operations. Subsequent rows progressively replace those paths with the final implementation's mechanisms. The TILE scalar row retains ordinary scalar operator evaluation and general scheduling. The next row adds the guarded interpreter path and contiguous backing storage. The vector-input row enables vectorized preparation and VNNI pooling while AMX is disabled. The matrix row adds AMX projection and the optimized score epilogue. The pipeline row enables the final input ownership protocol. The last row uses the frozen PGO deployment.
+
+All rows retain the final folded and quantized model. The baseline adapter uses vectorized weight preparation, whereas T1 and T2 use scalar preparation and T3 restores the vector path. Thus T1--T6 are cumulative extension stages; the baseline-to-T1 transition is a broader backend replacement, also removing intermediate transfers through direct binding and fused stage execution. Consequently this table compares implementation changes on a fixed numerical workload; it does not credit network shrinking or a changed accuracy target as simulator acceleration. Because some stages enable related mechanisms together, an adjacent difference is the benefit of that bundle under this workload, not a universal speedup for one instruction. The final queue and PGO transitions also include their associated host-driver organization, so they should be read as deployment-stack comparisons.
+
+\input{tables/ablation-discussion}
+
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{figures/04-ablation-analysis.pdf}
+\caption{Same-model ablation analysis. (a) Bars show teacher-relative speedup from the median-of-round-medians summary; the vertical axis is logarithmic. (b) Bars show the percentage time reduction from the preceding stage; negative values indicate slowdown. White points show the three corresponding round-level ratios, not confidence intervals. The baseline-to-T1 transition changes several mechanisms together. All seven stages retain identical scores and classes.}
+\Description{A logarithmic speedup bar chart and a horizontal chart of incremental time reductions show the main improvements at TILE execution, AMX projection and input overlap, with a small PGO regression.}
+\label{fig:ablation-analysis}
+\end{figure*}
+
+Figure~\ref{fig:ablation-analysis} separates total acceleration from incremental effects. The logarithmic scale keeps the interpreter and the much faster tile backends visible together. The adjacent-stage chart shows why a large total speedup does not establish a benefit for every addition: the dispatch/memory bundle is nearly neutral, and PGO has a small negative effect. Three round summaries are shown directly; this limited repetition does not support a claim of statistical significance for those small differences.
+
+\subsection{Final deployment latency}
+The frozen deployment was measured in one warmed process with 100 complete warm-up requests followed by 10,000 measured requests. A monotonic host clock spans the file-to-output boundary in Section~\ref{sec:contract}. Following the course guide's aggregation rule~\cite{guide}, the reported score is the arithmetic mean of the fastest 1,000 requests, not the minimum request and not an average per image. This adapts the complete-request boundary to CPU FuncSim; CUDA device transfers are absent because no CUDA kernel is executed.
+
+\begin{table}[t]
+\caption{Frozen final deployment. Every duration is milliseconds per complete 10,000-image request.}
+\label{tab:final}\centering
+\begin{tabular}{lr}
+\toprule
+Metric & Result\\
+\midrule
+Accuracy & 96.52\%\\
+Fastest-decile mean & 0.462971037\\
+Median & 0.4684455\\
+95th percentile & 0.492719\\
+99th percentile & 0.587521\\
+Minimum & 0.462091\\
+Maximum & 48.512988\\
+Measured requests & 10,000\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:final} describes the distribution of the final system. The fastest-decile mean and median are close, while a long tail remains. The records contain elapsed times but no attribution of operating-system or platform events, so we do not assign that tail to a particular scheduler. The formal score is 0.462971037\,ms per complete test set. The frozen formal run and the cumulative comparison are distinct measurement groups; we do not splice their samples or use an archived final time as the denominator for a newly measured baseline.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{figures/05-latency-distribution.pdf}
+\caption{Frozen deployment request-time distribution. (a) The histogram displays the central interval up to 0.60 ms; its annotation counts requests outside that window. Bin heights are percentages of all 10,000 requests. Vertical lines distinguish the formal fastest-decile mean from the median. (b) The empirical CDF retains every request, including the maximum, with a logarithmic time axis. Each sample includes original IDX reading and complete inference for 10,000 images in a persistent, warmed process.}
+\Description{A histogram of the central request times highlights the formal score and median. A full-range empirical cumulative distribution includes all long-tail requests.}
+\label{fig:latency-analysis}
+\end{figure*}
+
+Figure~\ref{fig:latency-analysis} shows both the dense central distribution and the full tail. The formal score summarizes the fastest tenth of requests; it is neither an all-request average nor an upper bound. The CDF and Table~\ref{tab:final} expose the slower requests that this score alone would hide. These plots describe the frozen deployment without changing the formal aggregation rule.
+
+\subsection{Correctness and input dependence}
+An independent reference computes the deployed quantized model from the original images and weights. The final result agrees bit for bit on all 100,000 FP32 logits and all 10,000 classes; 9,652 classes match the official labels. Every warm-up is checked, and each measured request is checked after timing. In the final queued path, per-request counters confirm that the reader and compute thread together consume exactly 7,840,000 pixel bytes. The serial comparison stages validate complete file length and finish exact-length reads; their CSV byte fields record that validated length rather than separate per-thread counters.
+
+\begin{table}[t]
+\caption{Validation of the final implementation.}
+\label{tab:correct}\centering\small
+\begin{tabularx}{\columnwidth}{lX}
+\toprule
+Check & Observed result\\
+\midrule
+Independent reference & 100,000 logits and 10,000 classes match.\\
+Input reversal & All output rows follow the reversed input order.\\
+Changed input prefix & The changed 32-image prefix changes its scores; other rows remain unchanged.\\
+Malformed IDX & Bad header, truncation, and trailing byte are rejected.\\
+Timed request checks & Every recorded request passes full output and byte-count checks.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+These checks test the numerical path, input dependence, and index preservation rather than accuracy alone. Matching labels would be insufficient: a program could accidentally reuse earlier predictions while preserving the aggregate accuracy. Reversed and changed input tests specifically exercise the claimed mapping from file bytes to output rows.
+
+\section{Discussion and limitations}
+The acceleration concerns the software cost of executing a functional simulator. A TILE instruction can invoke substantial host work, so reducing its guest instruction count does not by itself establish an equivalent GPU hardware speedup. AMX and SIMD are host resources, not validated RTL units in this study. The extension therefore should be evaluated as a functional execution backend until a timing and hardware implementation is supplied.
+
+The workload is a compact, fixed classifier. Its folded dimensions, bounded activations, and reused panels make specialization effective; larger or structurally different networks may favor different granularities. Similarly, the measured file path uses naturally warmed operating-system pages and persistent process state. It is not a cold-storage or process-startup latency measurement.
+
+The ablation retains the final numerical model and reports cumulative bundles. It does not establish independent speedups for folding, every individual suboperation, or all possible affinity choices. Cache interactions, input overlap, and code generation can make an added mechanism neutral or slower in a particular round. Such outcomes must remain in the comparison rather than being removed to manufacture a monotonic sequence.
+
+\section{Conclusion}
+We extend the course NutShellGPU FuncSim with a queued TILE path that connects guest instructions to bounded scratch, integer host arithmetic, and original-file input processing. Guarded dispatch reduces repeated interpretation; exact pooled-byte extraction and packed projections reduce operator overhead; indexed range ownership permits file overlap with one inference stream. The final deployment classifies the full MNIST test set with 96.52\% accuracy and a 0.462971037\,ms fastest-decile complete-request mean. The separate same-model comparison measures a 1,445-fold host speedup over the unchanged course interpreter using within-comparison medians. Coarse-grained execution, host matrix arithmetic, and input overlap account for the principal measured transitions; direct dispatch has only a small mixed effect, and PGO is slightly slower in this comparison. These results characterize host functional execution rather than simulated hardware latency.
+
+\section*{Acknowledgments}
+OpenAI Codex assisted with implementation, experimental tooling, figure preparation, and drafting and editing the manuscript.
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+\appendix
+\input{hardware-appendix}
+\end{document}

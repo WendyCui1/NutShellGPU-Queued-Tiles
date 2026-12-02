@@ -1,0 +1,14 @@
+{
+  "model_sha256": "506a7646c48423c1d0f11ebd8fbef18742bdb83d7a1290d9f99fe1521f6bceda",
+  "parameters": 5082,
+  "architecture": "stride_three_pair",
+  "activation_steps": [
+    0.05935735515519684
+  ],
+  "epoch": 43,
+  "validation_correct": 4858,
+  "training": 55000,
+  "validation": 5000,
+  "seed": 4832,
+  "train_image_sha256": "ba891046e6505d7aadcbbe25680a0738ad16aec93bde7f9b65e87a2fc25776db"
+}

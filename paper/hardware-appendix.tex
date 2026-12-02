@@ -1,0 +1,86 @@
+\section{Final configuration}
+\label{app:config}
+The following tables describe only the deployed configuration. They separate host resources, guest admission limits, and request scheduling. No alternative resource profile or unrelated timing experiment is included.
+
+\begin{table}[h]
+\caption{Host execution and build configuration.}
+\centering\small
+\begin{tabularx}{\columnwidth}{lX}
+\toprule
+Item & Setting\\
+\midrule
+Host processor & Intel Xeon Platinum 8580\\
+CPU quota & Two CPU cores\\
+Compute / reader affinity & Logical CPUs 118 / 76; distinct physical cores\\
+Inference contexts & One FuncSim context\\
+Host compute mechanisms & AVX-512, VNNI, AMX INT8\\
+Compiler & GCC 11.4, C++17\\
+Common flags & \code{-O3 -march=native -ffp-contract=off -frounding-math}\\
+Final code profile & PGO generated using training images\\
+GPU use & No CUDA kernel or device transfer\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[h]
+\caption{Guest configuration and TILE storage in the deployed request. Capacity entries are per NSM unless specified.}
+\centering\small
+\begin{tabular}{lr}
+\toprule
+Parameter & Value\\
+\midrule
+Clusters $\times$ NSMs per cluster & $4\times4$\\
+Warp width & 32 threads\\
+Maximum warp slots / CTA slots & 64 / 16\\
+Maximum threads per CTA & 1,024\\
+32-bit register entries & 65,536\\
+CTA shared-memory capacity & 48 KiB\\
+Barrier slots & 16\\
+Request launch & 1 CTA $\times$ 32 threads\\
+Weight and coefficient storage & 724 words\\
+Maximum pooled rows per group & 1,024\\
+Feature storage per row & 64 bytes\\
+Logical TILE scratch & 17,108 words\\
+Additional accumulator workspace & $16\times32$ words\\
+TILE scratch limit & 32,768 words\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The emitted request declares no ordinary scalar registers, but admission accounts for a minimum register entry per lane. It requests no CTA shared memory or barriers. TILE scratch is separate from CTA shared memory: $724+16\times1{,}024=17{,}108$ 32-bit words, plus the accumulator workspace. These are software storage and admission quantities, not evidence of physical area or timing.
+
+\begin{table}[h]
+\caption{Final input and operator settings.}
+\centering\small
+\begin{tabular}{lr}
+\toprule
+Setting & Value\\
+\midrule
+Images per request & 10,000\\
+Pixel bytes per image & 784\\
+First reader transfer & 47 images + 16-byte header\\
+Regular reader transfer & Up to 2,048 images\\
+First compute-side read & 225 images\\
+Regular compute-side read & Up to 512 images\\
+Tail-claim limit & 6 batches\\
+Borrow reserve & 2\\
+Input queue slots & 4\\
+Maximum compute group & 1,024 images\\
+Queue / private-buffer offset & 2,048 / 2,048 bytes\\
+Pooling traversal streams & 4, within one compute thread\\
+AMX full-block height & 16 rows\\
+SIMD class-reduction group & 4 rows\\
+Projection dimensions & $64\rightarrow32\rightarrow10$\\
+Activation quantization step & 0.09174168904622396\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Numerical storage.}
+The 724 words contain the hidden and classifier weight panels and their scales and biases. Hidden weights occupy 512 words, followed by 32 scales and 32 biases. The classifier uses 128 packed words, ten scales, and ten biases. Padding permits regular host tile accesses while only ten output classes are valid.
+
+\paragraph{Lifetime and ordering invariants.}
+The unclaimed interval is updated atomically. A reader publishes a slot only after the associated bytes have arrived. A consumer releases those bytes after their pooled features are in independent scratch; a slot is reusable after every row it contains has been consumed. The original image index accompanies every range and determines the destination of both scores and classes. A complete request ends only after all images have been processed and the reader has closed the file.
+
+\paragraph{Reproduction boundary.}
+The source package supplies the final complete-request records, the same-model comparison records, and a script that regenerates the summary tables. These records contain measurements from the final deployment or ablations of its adopted mechanisms only. Expected logits and labels are consulted outside the timed interval, and no stored test-set predictions are part of the inference input.

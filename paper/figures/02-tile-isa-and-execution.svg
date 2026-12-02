@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="840" viewBox="0 0 1400 840">
+<title>TILE ISA and execution</title>
+<rect width="1400" height="840" fill="white"/>
+<text x="700" y="37.52" font-family="Helvetica,Arial,sans-serif" font-size="28" font-weight="700" font-style="normal" text-anchor="middle" fill="#111111">TILE ISA and execution</text>
+<text x="360" y="82.16" font-family="Helvetica,Arial,sans-serif" font-size="24" font-weight="700" font-style="normal" text-anchor="middle" fill="#111111">(a) Codegen + dispatch</text>
+<text x="1085" y="82.16" font-family="Helvetica,Arial,sans-serif" font-size="24" font-weight="700" font-style="normal" text-anchor="middle" fill="#111111">(b) Queued execution</text>
+<rect x="40" y="110" width="625" height="274" rx="17" fill="white" stroke="#111111" stroke-width="2.7" stroke-dasharray="8 7"/>
+<rect x="62" y="93" width="300" height="34" rx="10" fill="#111111" stroke="#111111" stroke-width="0"/>
+<text x="212.0" y="116.12" font-family="Helvetica,Arial,sans-serif" font-size="18" font-weight="700" font-style="normal" text-anchor="middle" fill="white">Guest codegen</text>
+<rect x="68" y="145" width="570" height="57" rx="17" fill="#E2F1FC" stroke="#111111" stroke-width="2.7"/>
+<text x="353.0" y="181.66" font-family="Helvetica,Arial,sans-serif" font-size="24" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">TileProgram → NTAS1</text>
+<rect x="68" y="224" width="570" height="130" rx="17" fill="#FFF3DF" stroke="#111111" stroke-width="2.7"/>
+<text x="94" y="255.8" font-family="Helvetica,Arial,sans-serif" font-size="20" font-weight="400" font-style="normal" text-anchor="start" fill="#111111">TILE.Begin    ·    TILE.Config    ·    TILE.ReadGlobal</text>
+<text x="94" y="294.16" font-family="Helvetica,Arial,sans-serif" font-size="24" font-weight="700" font-style="normal" text-anchor="start" fill="#111111">TILE.ProjectQueuedRanges</text>
+<text x="94" y="334.14" font-family="Helvetica,Arial,sans-serif" font-size="21" font-weight="400" font-style="normal" text-anchor="start" fill="#111111">EXIT</text>
+<text x="480" y="333.78" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">OP_TILE = 0x6E</text>
+<path d="M352,384 L352,421" fill="none" stroke="#111111" stroke-width="2.5"/>
+<polygon points="352,421 357.0,409.0 347.0,409.0" fill="#111111"/>
+<rect x="68" y="421" width="570" height="79" rx="17" fill="#FFF3DF" stroke="#111111" stroke-width="2.7"/>
+<text x="353.0" y="456.66" font-family="Helvetica,Arial,sans-serif" font-size="24" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">Fast-path guard</text>
+<text x="353.0" y="483.96" font-family="Helvetica,Arial,sans-serif" font-size="19" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">Instructions · shape · state</text>
+<path d="M200,500 L200,552" fill="none" stroke="#111111" stroke-width="2.5"/>
+<polygon points="200,552 205.0,540.0 195.0,540.0" fill="#111111"/>
+<text x="218" y="533.12" font-family="Helvetica,Arial,sans-serif" font-size="18" font-weight="400" font-style="normal" text-anchor="start" fill="#111111">eligible</text>
+<path d="M500,500 L500,552" fill="none" stroke="#111111" stroke-width="2.5"/>
+<polygon points="500,552 505.0,540.0 495.0,540.0" fill="#111111"/>
+<text x="518" y="533.12" font-family="Helvetica,Arial,sans-serif" font-size="18" font-weight="400" font-style="normal" text-anchor="start" fill="#111111">otherwise</text>
+<rect x="68" y="552" width="270" height="76" rx="17" fill="#E2F1FC" stroke="#111111" stroke-width="2.7"/>
+<text x="203.0" y="585.48" font-family="Helvetica,Arial,sans-serif" font-size="22" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">TILE dispatch</text>
+<text x="203.0" y="613.46" font-family="Helvetica,Arial,sans-serif" font-size="19" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">sync_disjoint_tiles()</text>
+<rect x="368" y="552" width="270" height="76" rx="17" fill="#E8F5E9" stroke="#111111" stroke-width="2.7"/>
+<text x="503.0" y="585.48" font-family="Helvetica,Arial,sans-serif" font-size="22" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">General path</text>
+<text x="503.0" y="613.46" font-family="Helvetica,Arial,sans-serif" font-size="19" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">sync()</text>
+<text x="350" y="674.8" font-family="Helvetica,Arial,sans-serif" font-size="20" font-weight="400" font-style="italic" text-anchor="middle" fill="#111111">PC · counters · faults</text>
+<rect x="68" y="708" width="570" height="69" rx="17" fill="#FFF3DF" stroke="#111111" stroke-width="2.7"/>
+<text x="353" y="738.82" font-family="Helvetica,Arial,sans-serif" font-size="23" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">Warp TILE state</text>
+<text x="353" y="765.46" font-family="Helvetica,Arial,sans-serif" font-size="19" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">Config + scratch</text>
+<rect x="745" y="110" width="615" height="667" rx="22" fill="white" stroke="#111111" stroke-width="2.7" stroke-dasharray="8 7"/>
+<rect x="771" y="93" width="340" height="34" rx="10" fill="#111111" stroke="#111111" stroke-width="0"/>
+<text x="941.0" y="116.12" font-family="Helvetica,Arial,sans-serif" font-size="18" font-weight="700" font-style="normal" text-anchor="middle" fill="white">ProjectQueuedRanges</text>
+<rect x="780" y="148" width="545" height="68" rx="17" fill="#E8F5E9" stroke="#111111" stroke-width="2.7"/>
+<text x="1052.5" y="189.82" font-family="Helvetica,Arial,sans-serif" font-size="23" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">Claim range (i, n)</text>
+<path d="M1052,216 L1052,255" fill="none" stroke="#111111" stroke-width="2.5"/>
+<polygon points="1052,255 1057.0,243.0 1047.0,243.0" fill="#111111"/>
+<rect x="780" y="255" width="545" height="77" rx="17" fill="#E2F1FC" stroke="#111111" stroke-width="2.7"/>
+<text x="1052.5" y="290.0" font-family="Helvetica,Arial,sans-serif" font-size="25" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">QueuePool</text>
+<text x="1052.5" y="316.96" font-family="Helvetica,Arial,sans-serif" font-size="19" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">Pixels → scratch</text>
+<text x="1052" y="362.12" font-family="Helvetica,Arial,sans-serif" font-size="18" font-weight="400" font-style="italic" text-anchor="middle" fill="#B64221">Release raw input</text>
+<path d="M1052,373 L1052,405" fill="none" stroke="#111111" stroke-width="2.5"/>
+<polygon points="1052,405 1057.0,393.0 1047.0,393.0" fill="#111111"/>
+<rect x="780" y="405" width="545" height="84" rx="17" fill="#E2F1FC" stroke="#111111" stroke-width="2.7"/>
+<text x="1052.5" y="443.5" font-family="Helvetica,Arial,sans-serif" font-size="25" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">TwoLayerScores10</text>
+<text x="1052.5" y="470.46" font-family="Helvetica,Arial,sans-serif" font-size="19" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">Projection → activation → classifier</text>
+<path d="M1052,489 L1052,528" fill="none" stroke="#111111" stroke-width="2.5"/>
+<polygon points="1052,528 1057.0,516.0 1047.0,516.0" fill="#111111"/>
+<rect x="780" y="528" width="545" height="73" rx="17" fill="#FDEBED" stroke="#111111" stroke-width="2.7"/>
+<text x="1052.5" y="560.66" font-family="Helvetica,Arial,sans-serif" font-size="24" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">Ordered stores</text>
+<text x="1052.5" y="587.96" font-family="Helvetica,Arial,sans-serif" font-size="19" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">logits[10i] · classes[i]</text>
+<path d="M1052,601 L1052,643" fill="none" stroke="#111111" stroke-width="2.5"/>
+<polygon points="1052,643 1057.0,631.0 1047.0,631.0" fill="#111111"/>
+<rect x="870" y="643" width="365" height="55" rx="17" fill="#FFF3DF" stroke="#111111" stroke-width="2.7"/>
+<text x="1052" y="677.82" font-family="Helvetica,Arial,sans-serif" font-size="23" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">More ranges?</text>
+<path d="M1235,670 L1342,670 L1342,182 L1325,182" fill="none" stroke="#B64221" stroke-width="2.5"/>
+<polygon points="1325,182 1337.0,187.0 1337.0,177.0" fill="#B64221"/>
+<text x="1282" y="698.12" font-family="Helvetica,Arial,sans-serif" font-size="18" font-weight="400" font-style="normal" text-anchor="middle" fill="#B64221">yes</text>
+<path d="M1052,698 L1052,735" fill="none" stroke="#111111" stroke-width="2.5"/>
+<polygon points="1052,735 1057.0,723.0 1047.0,723.0" fill="#111111"/>
+<text x="1052" y="758.8" font-family="Helvetica,Arial,sans-serif" font-size="20" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">No → EXIT</text>
+<path d="M338,590 L350,590 L350,648 L715,648 L715,182 L780,182" fill="none" stroke="#5B636B" stroke-width="2.5" stroke-dasharray="7 6"/>
+<polygon points="780,182 768.0,177.0 768.0,187.0" fill="#5B636B"/>
+<text x="700" y="823.8" font-family="Helvetica,Arial,sans-serif" font-size="20" font-weight="400" font-style="italic" text-anchor="middle" fill="#111111"></text>
+</svg>

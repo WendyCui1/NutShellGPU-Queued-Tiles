@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="820" viewBox="0 0 1400 820">
+<title>NutShellGPU system overview</title>
+<rect width="1400" height="820" fill="white"/>
+<text x="700" y="38.18" font-family="Helvetica,Arial,sans-serif" font-size="27" font-weight="700" font-style="normal" text-anchor="middle" fill="#111111">NutShellGPU system overview</text>
+<rect x="50" y="80" width="300" height="76" rx="17" fill="#E2F1FC" stroke="#111111" stroke-width="2.7"/>
+<text x="200.0" y="113.82" font-family="Helvetica,Arial,sans-serif" font-size="23" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">Compact CNN</text>
+<text x="200.0" y="141.46" font-family="Helvetica,Arial,sans-serif" font-size="19" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">2,682 parameters</text>
+<rect x="400" y="80" width="300" height="76" rx="17" fill="#FFF3DF" stroke="#111111" stroke-width="2.7"/>
+<text x="550.0" y="125.48" font-family="Helvetica,Arial,sans-serif" font-size="22" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">Affine folding</text>
+<rect x="750" y="80" width="300" height="76" rx="17" fill="#FFF3DF" stroke="#111111" stroke-width="2.7"/>
+<text x="900.0" y="113.48" font-family="Helvetica,Arial,sans-serif" font-size="22" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">INT8 quantization</text>
+<text x="900.0" y="141.46" font-family="Helvetica,Arial,sans-serif" font-size="19" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">Per-channel scales</text>
+<path d="M350,118 L400,118" fill="none" stroke="#111111" stroke-width="2.5"/>
+<polygon points="400,118 388.0,113.0 388.0,123.0" fill="#111111"/>
+<path d="M700,118 L750,118" fill="none" stroke="#111111" stroke-width="2.5"/>
+<polygon points="750,118 738.0,113.0 738.0,123.0" fill="#111111"/>
+<rect x="1100" y="80" width="250" height="76" rx="17" fill="white" stroke="#111111" stroke-width="2.7" stroke-dasharray="8 7"/>
+<text x="1225" y="113.14" font-family="Helvetica,Arial,sans-serif" font-size="21" font-weight="700" font-style="normal" text-anchor="middle" fill="#111111">Tuning</text>
+<text x="1225" y="139.78" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">PGO · affinity · chunks</text>
+<rect x="35" y="215" width="1330" height="470" rx="24" fill="white" stroke="#111111" stroke-width="2.7" stroke-dasharray="8 7"/>
+<rect x="61" y="198" width="390" height="34" rx="10" fill="#111111" stroke="#111111" stroke-width="0"/>
+<text x="256.0" y="221.12" font-family="Helvetica,Arial,sans-serif" font-size="18" font-weight="700" font-style="normal" text-anchor="middle" fill="white">NutShellGPU FuncSim</text>
+<text x="235" y="275.16" font-family="Helvetica,Arial,sans-serif" font-size="24" font-weight="700" font-style="normal" text-anchor="middle" fill="#B64221">1  Input overlap</text>
+<rect x="70" y="305" width="330" height="72" rx="17" fill="#E8F5E9" stroke="#111111" stroke-width="2.7"/>
+<text x="235.0" y="336.82" font-family="Helvetica,Arial,sans-serif" font-size="23" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">MNIST IDX</text>
+<text x="235.0" y="364.46" font-family="Helvetica,Arial,sans-serif" font-size="19" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">Read per request</text>
+<rect x="70" y="415" width="330" height="72" rx="17" fill="#E8F5E9" stroke="#111111" stroke-width="2.7"/>
+<text x="235.0" y="446.48" font-family="Helvetica,Arial,sans-serif" font-size="22" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">Range ownership</text>
+<text x="235.0" y="474.46" font-family="Helvetica,Arial,sans-serif" font-size="19" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">Head ↔ tail</text>
+<rect x="70" y="525" width="330" height="72" rx="17" fill="#E8F5E9" stroke="#111111" stroke-width="2.7"/>
+<text x="235.0" y="556.48" font-family="Helvetica,Arial,sans-serif" font-size="22" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">Input queue</text>
+<text x="235.0" y="584.46" font-family="Helvetica,Arial,sans-serif" font-size="19" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">4 slots · indexed ranges</text>
+<path d="M235,377 L235,415" fill="none" stroke="#111111" stroke-width="2.5"/>
+<polygon points="235,415 240.0,403.0 230.0,403.0" fill="#111111"/>
+<path d="M235,487 L235,525" fill="none" stroke="#111111" stroke-width="2.5"/>
+<polygon points="235,525 240.0,513.0 230.0,513.0" fill="#111111"/>
+<text x="235" y="641.12" font-family="Helvetica,Arial,sans-serif" font-size="18" font-weight="400" font-style="italic" text-anchor="middle" fill="#111111">Reader + compute</text>
+<text x="685" y="275.16" font-family="Helvetica,Arial,sans-serif" font-size="24" font-weight="700" font-style="normal" text-anchor="middle" fill="#B64221">2  ISA + simulator</text>
+<rect x="490" y="305" width="390" height="72" rx="17" fill="#E2F1FC" stroke="#111111" stroke-width="2.7"/>
+<text x="685.0" y="336.82" font-family="Helvetica,Arial,sans-serif" font-size="23" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">TILE codegen</text>
+<text x="685.0" y="364.46" font-family="Helvetica,Arial,sans-serif" font-size="19" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">OP_TILE = 0x6E</text>
+<rect x="490" y="415" width="390" height="72" rx="17" fill="#E2F1FC" stroke="#111111" stroke-width="2.7"/>
+<text x="685.0" y="446.82" font-family="Helvetica,Arial,sans-serif" font-size="23" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">Guarded execution</text>
+<text x="685.0" y="474.46" font-family="Helvetica,Arial,sans-serif" font-size="19" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">1 CTA · 32 threads</text>
+<rect x="490" y="525" width="390" height="72" rx="17" fill="#E2F1FC" stroke="#111111" stroke-width="2.7"/>
+<text x="685.0" y="556.82" font-family="Helvetica,Arial,sans-serif" font-size="23" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">Range handler</text>
+<text x="685.0" y="584.46" font-family="Helvetica,Arial,sans-serif" font-size="19" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">ProjectQueuedRanges</text>
+<path d="M685,377 L685,415" fill="none" stroke="#111111" stroke-width="2.5"/>
+<polygon points="685,415 690.0,403.0 680.0,403.0" fill="#111111"/>
+<path d="M685,487 L685,525" fill="none" stroke="#111111" stroke-width="2.5"/>
+<polygon points="685,525 690.0,513.0 680.0,513.0" fill="#111111"/>
+<path d="M400,561 L490,561" fill="none" stroke="#111111" stroke-width="2.5"/>
+<polygon points="490,561 478.0,556.0 478.0,566.0" fill="#111111"/>
+<text x="685" y="641.12" font-family="Helvetica,Arial,sans-serif" font-size="18" font-weight="400" font-style="italic" text-anchor="middle" fill="#111111">1 persistent context</text>
+<text x="1165" y="275.16" font-family="Helvetica,Arial,sans-serif" font-size="24" font-weight="700" font-style="normal" text-anchor="middle" fill="#B64221">3  Host operators</text>
+<rect x="1000" y="305" width="330" height="72" rx="17" fill="#E2F1FC" stroke="#111111" stroke-width="2.7"/>
+<text x="1165.0" y="336.82" font-family="Helvetica,Arial,sans-serif" font-size="23" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">Online pooling</text>
+<text x="1165.0" y="364.46" font-family="Helvetica,Arial,sans-serif" font-size="19" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">VNNI · byte extraction</text>
+<rect x="1000" y="415" width="330" height="72" rx="17" fill="#E2F1FC" stroke="#111111" stroke-width="2.7"/>
+<text x="1165.0" y="446.82" font-family="Helvetica,Arial,sans-serif" font-size="23" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">INT8 projections</text>
+<text x="1165.0" y="474.46" font-family="Helvetica,Arial,sans-serif" font-size="19" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">64 → 32 → 10; AMX INT8</text>
+<rect x="1000" y="525" width="330" height="72" rx="17" fill="#FDEBED" stroke="#111111" stroke-width="2.7"/>
+<text x="1165.0" y="556.48" font-family="Helvetica,Arial,sans-serif" font-size="22" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">4-row argmax</text>
+<text x="1165.0" y="584.46" font-family="Helvetica,Arial,sans-serif" font-size="19" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">SIMD · FP32 scores</text>
+<path d="M1165,377 L1165,415" fill="none" stroke="#111111" stroke-width="2.5"/>
+<polygon points="1165,415 1170.0,403.0 1160.0,403.0" fill="#111111"/>
+<path d="M1165,487 L1165,525" fill="none" stroke="#111111" stroke-width="2.5"/>
+<polygon points="1165,525 1170.0,513.0 1160.0,513.0" fill="#111111"/>
+<path d="M880,561 L938,561 L938,341 L1000,341" fill="none" stroke="#111111" stroke-width="2.5"/>
+<polygon points="1000,341 988.0,336.0 988.0,346.0" fill="#111111"/>
+<text x="1165" y="641.12" font-family="Helvetica,Arial,sans-serif" font-size="18" font-weight="400" font-style="italic" text-anchor="middle" fill="#111111">Weight reuse</text>
+<path d="M900,156 L900,178 L1165,178 L1165,241" fill="none" stroke="#5B636B" stroke-width="2.5" stroke-dasharray="7 6"/>
+<polygon points="1165,241 1170.0,229.0 1160.0,229.0" fill="#5B636B"/>
+<text x="1025" y="201.78" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="400" font-style="normal" text-anchor="middle" fill="#5B636B">packed weights</text>
+<rect x="60" y="725" width="820" height="62" rx="17" fill="#FFF3DF" stroke="#111111" stroke-width="2.7"/>
+<text x="470" y="753.82" font-family="Helvetica,Arial,sans-serif" font-size="23" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">Contiguous memory + buffer reuse</text>
+<text x="470" y="778.12" font-family="Helvetica,Arial,sans-serif" font-size="18" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">Scratch · input views · outputs</text>
+<rect x="1000" y="725" width="330" height="62" rx="17" fill="#FDEBED" stroke="#111111" stroke-width="2.7"/>
+<text x="1165.0" y="751.48" font-family="Helvetica,Arial,sans-serif" font-size="22" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">Ordered outputs</text>
+<text x="1165.0" y="779.46" font-family="Helvetica,Arial,sans-serif" font-size="19" font-weight="400" font-style="normal" text-anchor="middle" fill="#111111">10k classes · 100k logits</text>
+<path d="M1165,685 L1165,725" fill="none" stroke="#111111" stroke-width="2.5"/>
+<polygon points="1165,725 1170.0,713.0 1160.0,713.0" fill="#111111"/>
+<text x="700" y="812.12" font-family="Helvetica,Arial,sans-serif" font-size="18" font-weight="400" font-style="italic" text-anchor="middle" fill="#111111">AMX / VNNI / SIMD: host CPU backend</text>
+</svg>

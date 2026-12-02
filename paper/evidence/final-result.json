@@ -1,0 +1,14 @@
+{
+  "images_per_request": 10000,
+  "warmups": 100,
+  "measured_requests": 10000,
+  "correct_images": 9652,
+  "accuracy_percent": 96.52,
+  "fastest_decile_mean_ms": 0.46297103700000003,
+  "median_ms": 0.4684455,
+  "p95_ms": 0.492719,
+  "p99_ms": 0.587521,
+  "min_ms": 0.462091,
+  "max_ms": 48.512988,
+  "all_predictions_and_logits_verified": true
+}
